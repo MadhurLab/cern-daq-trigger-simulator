@@ -15,7 +15,8 @@
 #include "httplib.h"
 
 // Structure representing raw detector telemetry data for a sub-atomic event
-struct ParticleEvent {
+struct ParticleEvent 
+{
     uint64_t event_id;
     double transverse_momentum;  // Main discriminator tracking particle energy (GeV)
     double eta;                 // Pseudorapidity (spatial angle)
@@ -24,7 +25,8 @@ struct ParticleEvent {
 };
 
 // Thread-Safe Queue for high-velocity cross-thread data ingestion
-class EventQueue {
+class EventQueue 
+{
 private:
     std::queue<std::shared_ptr<ParticleEvent>> queue_;
     std::mutex mutex_;
@@ -32,13 +34,15 @@ private:
     std::atomic<bool> shutdown_{false};
 
 public:
-    void push(std::shared_ptr<ParticleEvent> event) {
+    void push(std::shared_ptr<ParticleEvent> event) 
+    {
         std::lock_guard<std::mutex> lock(mutex_);
         queue_.push(std::move(event));
         cv_.notify_one();
     }
 
-    bool pop(std::shared_ptr<ParticleEvent>& event) {
+    bool pop(std::shared_ptr<ParticleEvent>& event) 
+    {
         std::unique_lock<std::mutex> lock(mutex_);
         cv_.wait(lock, [this]() { return !queue_.empty() || shutdown_.load(); });
         
@@ -49,14 +53,16 @@ public:
         return true;
     }
 
-    void deactivate() {
+    void deactivate() 
+    {
         shutdown_.store(true);
         cv_.notify_all();
     }
 };
 
 // Hardware Filtering Engine running the physics invariant threshold checks
-class FilteringEngine {
+class FilteringEngine 
+{
 private:
     EventQueue& input_queue_;
     std::atomic<uint64_t>& processed_counter_;
@@ -69,14 +75,17 @@ public:
         : input_queue_(input), processed_counter_(processed), 
           retained_counter_(retained), pt_threshold_ref_(threshold_ref) {}
 
-    void execute_worker_loop() {
+    void execute_worker_loop() 
+    {
         std::shared_ptr<ParticleEvent> event;
         
-        while (input_queue_.pop(event)) {
+        while (input_queue_.pop(event)) 
+        {
             processed_counter_.fetch_add(1, std::memory_order_relaxed);
             
             // Read runtime threshold atomically from the UI slider hook
-            if (event->transverse_momentum > pt_threshold_ref_.load(std::memory_order_relaxed)) {
+            if (event->transverse_momentum > pt_threshold_ref_.load(std::memory_order_relaxed)) 
+            {
                 
                 float hits_accumulator = 0.0f;
                 for (int i = 0; i < 8; ++i) {
@@ -91,7 +100,8 @@ public:
     }
 };
 
-int main() {
+int main() 
+{
     const unsigned int hardware_threads = std::thread::hardware_concurrency();
 
     EventQueue data_pipeline;
@@ -117,11 +127,13 @@ int main() {
     // ====================================================================
     // EMBEDDED C++ WEB SERVER CORE THREAD (THREADS 17)
     // ====================================================================
-    std::thread web_server_thread([]() {
+    std::thread web_server_thread([]() 
+    {
         httplib::Server svr;
 
         // Route A: Outbound GET Stream to update React layout states
-        svr.Get("/api/telemetry", [](const httplib::Request&, httplib::Response& res) {
+        svr.Get("/api/telemetry", [](const httplib::Request&, httplib::Response& res) 
+        {
             uint64_t proc = total_processed.load();
             uint64_t ret = total_retained.load();
             double current_thresh = active_pt_threshold.load();
@@ -139,10 +151,12 @@ int main() {
         });
 
         // Route B: Inbound POST Route to intercept user config sliders
-        svr.Post("/api/config", [](const httplib::Request& req, httplib::Response& res) {
+        svr.Post("/api/config", [](const httplib::Request& req, httplib::Response& res) 
+        {
             try {
                 size_t val_pos = req.body.find("\"threshold\":");
-                if (val_pos != std::string::npos) {
+                if (val_pos != std::string::npos) 
+                {
                     std::string val_str = req.body.substr(val_pos + 12);
                     val_str = val_str.substr(0, val_str.find_first_of(",}"));
                     double target_value = std::stod(val_str);
@@ -160,16 +174,17 @@ int main() {
         });
 
         // Options bypass structure for browser connection safety validations
-        svr.Options("/api/config", [](const httplib::Request&, httplib::Response& res) {
+        svr.Options("/api/config", [](const httplib::Request&, httplib::Response& res) 
+        {
             res.set_header("Access-Control-Allow-Origin", "*");
             res.set_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
             res.set_header("Access-Control-Allow-Headers", "Content-Type");
             res.status = 200;
         });
 
-        std::cout << "🌐 [C++ Server] Interactive Telemetry Port Live at http://127.0.0.1:8080\n";
+        std::cout << "🌐 [C++ Server] Interactive Telemetry Port Live at http://127.0.0.1:8085\n";
         
-        if (!svr.listen("127.0.0.1", 8080)) {
+        if (!svr.listen("127.0.0.1", 8085)) {
             std::cout << "❌ ERROR: Server socket failed to bind to port 8080!\n";
         }
     });

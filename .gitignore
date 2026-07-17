@@ -1,0 +1,45 @@
+# ==========================
+# Build Outputs
+# ==========================
+build/
+bin/
+out/
+
+*.exe
+*.out
+*.obj
+*.o
+*.a
+*.so
+*.dll
+
+# ==========================
+# CMake
+# ==========================
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+Makefile
+
+# ==========================
+# VS Code
+# ==========================
+.vscode/
+
+# ==========================
+# Node.js
+# ==========================
+dashboard/node_modules/
+dashboard/dist/
+
+# ==========================
+# Logs
+# ==========================
+*.log
+
+# ==========================
+# OS Files
+# ==========================
+.DS_Store
+Thumbs.db

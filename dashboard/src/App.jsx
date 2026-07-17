@@ -9,7 +9,7 @@ export default function App() {
   useEffect(() => {
     const fetchInterval = setInterval(async () => {
       try {
-        const res = await fetch('http://localhost:8080/api/telemetry');
+        const res = await fetch('http://localhost:8085/api/telemetry');
         const data = await res.json();
         setMetrics(data);
 
@@ -29,7 +29,7 @@ export default function App() {
   const handleThresholdUpdate = async (e) => {
     e.preventDefault();
     try {
-      await fetch('http://localhost:8080/api/config', {
+      await fetch('http://localhost:8085/api/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ threshold: parseFloat(inputThreshold) })
